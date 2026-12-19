@@ -9,6 +9,7 @@ router.param('id', validateId);
 router.get('/', controller.list);
 router.post('/', controller.create);
 router.get('/stats', controller.stats); // must stay above "/:id"
+router.get('/export', controller.exportCsv);
 router.get('/:id', controller.get);
 router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);

@@ -15,7 +15,8 @@ function ensureFound(incident) {
   return incident;
 }
 
-export async function listIncidents({ status, severity, search, page, limit }) {
+// Shared by the list and the CSV export: same status/severity/search filters.
+function buildFilter({ status, severity, search }) {
   const filter = {};
   if (status) filter.status = status;
   if (severity) filter.severity = severity;
@@ -23,6 +24,11 @@ export async function listIncidents({ status, severity, search, page, limit }) {
     const pattern = new RegExp(escapeRegex(search), 'i');
     filter.$or = [{ title: pattern }, { service: pattern }, { assignee: pattern }];
   }
+  return filter;
+}
+
+export async function listIncidents({ status, severity, search, page, limit }) {
+  const filter = buildFilter({ status, severity, search });
 
   const [items, total] = await Promise.all([
     Incident.find(filter)
@@ -34,6 +40,14 @@ export async function listIncidents({ status, severity, search, page, limit }) {
     Incident.countDocuments(filter),
   ]);
   return { items, page, total, pages: Math.max(1, Math.ceil(total / limit)) };
+}
+
+// Same filters as the list, but returns every matching incident, not one page.
+export async function exportIncidents({ status, severity, search }) {
+  return Incident.find(buildFilter({ status, severity, search }))
+    .select('-timeline')
+    .sort({ createdAt: -1, _id: -1 })
+    .lean();
 }
 
 export async function getIncident(id) {

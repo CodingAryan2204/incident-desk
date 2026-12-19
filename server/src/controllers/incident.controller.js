@@ -1,9 +1,37 @@
 import * as incidents from '../services/incident.service.js';
 import { parseIncident, parseListQuery, parseNote, parseStatusChange } from '../validators/incident.validator.js';
 
+// Escape values for CSV: commas, quotes and line breaks, and prevent formula injection
+function escapeCsv(value) {
+  const text = value === null || value === undefined ? '' : String(value);
+  const safe = /^[\s=+\-@]/.test(text) ? `'${text}` : text;
+  return /[,"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 // Express 5 forwards rejected promises to the error handler, so no try/catch is needed here.
 export async function list(req, res) {
   res.json(await incidents.listIncidents(parseListQuery(req.query)));
+}
+
+export async function exportCsv(req, res) {
+  const { status, severity, search } = parseListQuery(req.query);
+  const items = await incidents.exportIncidents({ status, severity, search });
+  const headers = ['ID', 'Title', 'Service', 'Severity', 'Status', 'Assignee', 'Created At'];
+  const rows = items.map((incident) => [
+    incident._id,
+    incident.title,
+    incident.service,
+    incident.severity,
+    incident.status,
+    incident.assignee || '',
+    incident.createdAt ? incident.createdAt.toISOString() : '',
+  ]);
+  const csv = [headers, ...rows].map((row) =>
+    row.map((cell) => escapeCsv(cell)).join(',')
+  ).join('\n');
+  res.set('Content-Type', 'text/csv');
+  res.set('Content-Disposition', 'attachment; filename="incidents-export.csv"');
+  res.send(csv);
 }
 
 export async function stats(req, res) {
