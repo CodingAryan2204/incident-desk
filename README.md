@@ -13,6 +13,7 @@ A small MERN application for logging service outages, tracking the fix, and keep
 - A note is required to resolve, so the fix is always recorded
 - Timeline of every status change and note
 - Search, status and severity filters, and pagination
+- CSV export through the API, using the same filters
 - Summary of open work and average time to resolve
 - Validation on the server, with messages shown beside the form fields
 - Layout that works on phones
@@ -56,6 +57,7 @@ client/src/
 | GET | `/api/health` | API and database status |
 | GET | `/api/incidents` | List; accepts `status`, `severity`, `search`, `page`, `limit` |
 | POST | `/api/incidents` | Create |
+| GET | `/api/incidents/export` | Download as CSV; accepts `status`, `severity`, `search` |
 | GET | `/api/incidents/stats` | Counts and average resolution time |
 | GET | `/api/incidents/:id` | One incident with its timeline |
 | PATCH | `/api/incidents/:id` | Edit details |
@@ -114,6 +116,7 @@ The API tests run against a separate temporary MongoDB database, which is droppe
 - Lists do not update live when someone else makes a change.
 - Edits to details are not recorded on the timeline.
 - Search uses a regular expression and scans the collection, which would be slow with very large data.
+- The CSV export has no automated tests yet. Names in non-Latin scripts may look garbled if the file is opened directly in Excel.
 - Average time to resolve counts from creation to the latest resolution, including any time before reopening.
 
 ## AI development experience
@@ -145,12 +148,41 @@ It also explained that the update matches on the old status, so it only succeeds
 
 ![Code0 tracing the resolve workflow](docs/screenshots/code0-trace.png)
 
-### 2. TODO: activity name
+### 2. Adding the CSV export API
 
-- **What I asked Code0:** TODO
-- **How it helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome (with commit link):** TODO
+- **What I asked Code0:** Add a `GET /api/incidents/export` endpoint that uses the same filters as the list, returns every matching incident, escapes CSV values, prevents spreadsheet formula injection, and follows the existing project structure.
+- **How it helped:** It wrote the route, the controller function and the service function, and moved the filter code into one shared `buildFilter` helper when asked.
+- **What I verified myself:** I reviewed each edit before allowing it, with Claude Code as a second reviewer, and rejected the ones with problems (listed below). I then opened the exported file in Excel and saw all four sample incidents in the right columns. The 11 existing API tests still pass. Claude Code also ran a separate check of the filters, escaping, formula handling and exports of more than 10 incidents.
+- **Outcome:** The export works with the status, severity and search filters. Commit: [`4b420ff`](https://github.com/CodingAryan2204/incident-desk/commit/4b420ffb644dde879bdbb5ad42c8bc24c79ed4e8).
+
+Problems found before the code was accepted:
+
+| Code0's first version | Why it was a problem | Fix |
+| --- | --- | --- |
+| Put `/export` below `/:id` | Express would read "export" as an incident ID and return a 400 error | Moved it above `/:id` |
+| Only put quotes around cells starting with `=` | Spreadsheets remove the quotes and still run the formula | Add an apostrophe first. Code0 repeated the mistake, so I gave it the corrected function |
+| Sorted by `_id: -id` | `id` is not defined, so every export would have failed | Changed to `_id: -1` |
+| Copied the filter code | The list and the export could drift apart | Both now use `buildFilter` |
+
+**Rejected: the route was in the wrong place**
+
+![Code0 adding the export route below the id route](docs/screenshots/code0-export-route-rejected.png)
+
+**Rejected: quotes alone do not stop formulas**
+
+![Code0's first version of escapeCsv](docs/screenshots/code0-export-formula-rejected.png)
+
+**Accepted: the corrected function**
+
+![The corrected escapeCsv function](docs/screenshots/code0-export-formula-fixed.png)
+
+**Rejected: undefined `id` in the sort**
+
+![Code0's export query with the sort bug](docs/screenshots/code0-export-sort-rejected.png)
+
+**The exported file in Excel**
+
+![Exported incidents opened in Excel](docs/screenshots/export-in-excel.png)
 
 ### 3. TODO: activity name
 
