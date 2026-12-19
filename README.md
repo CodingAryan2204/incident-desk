@@ -122,12 +122,28 @@ The initial version was built with help from Claude Code. Code0 was then used fo
 
 <!-- TODO: complete after doing the work in Code0. Describe only what really happened. -->
 
-### 1. TODO: activity name
+### 1. Understanding the resolve workflow
 
-- **What I asked Code0:** TODO
-- **How it helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome (with commit link):** TODO
+- **What I asked Code0:** "Trace what happens from clicking "Resolve with note" to the MongoDB update. Name each file and function in order. Do not change any code."
+- **How it helped:** It mapped the request from the React button to the database, and explained how the update avoids conflicts.
+- **What I verified myself:** I opened the validator and service code. Code0's table did not list the ID check (`validateId`) or the note check (`parseStatusChange`) as separate steps.
+- **Outcome:** I understood that a request is checked three times before MongoDB is updated: the ID, the note, and whether the status change is allowed. No code was changed.
+
+Code0's answer, summarised:
+
+| Step | File | What runs |
+| --- | --- | --- |
+| 1 | `client/src/components/IncidentDetail.jsx` | The button calls `changeStatus('resolved')` |
+| 2 | `client/src/components/IncidentDetail.jsx` | `changeStatus` calls `api.changeStatus` with the note |
+| 3 | `client/src/api/incidents.js` | `changeStatus` sends `PATCH /:id/status` |
+| 4 | `server/src/routes/incident.routes.js` | The route calls `controller.changeStatus` |
+| 5 | `server/src/controllers/incident.controller.js` | `changeStatus` parses the body and calls the service |
+| 6 | `server/src/services/incident.service.js` | `changeStatus` runs `findOneAndUpdate` |
+| 7 | `server/src/models/incident.model.js` | The `Incident` model and its schema |
+
+It also explained that the update matches on the old status, so it only succeeds if nobody else has changed the incident since it was read.
+
+![Code0 tracing the resolve workflow](docs/screenshots/code0-trace.png)
 
 ### 2. TODO: activity name
 
