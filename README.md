@@ -13,7 +13,7 @@ A small MERN application for logging service outages, tracking the fix, and keep
 - A note is required to resolve, so the fix is always recorded
 - Timeline of every status change and note
 - Search, status and severity filters, and pagination
-- CSV export through the API, using the same filters
+- CSV export of the filtered incidents
 - Summary of open work and average time to resolve
 - Validation on the server, with messages shown beside the form fields
 - Layout that works on phones
@@ -123,8 +123,6 @@ The API tests run against a separate temporary MongoDB database, which is droppe
 
 The initial version was built with help from Claude Code. Code0 was then used for the activities below.
 
-<!-- TODO: complete after doing the work in Code0. Describe only what really happened. -->
-
 ### 1. Understanding the resolve workflow
 
 - **What I asked Code0:** "Trace what happens from clicking "Resolve with note" to the MongoDB update. Name each file and function in order. Do not change any code."
@@ -184,9 +182,21 @@ Problems found before the code was accepted:
 
 ![Exported incidents opened in Excel](docs/screenshots/export-in-excel.png)
 
-### 3. TODO: activity name
+### 3. Adding the Export CSV link to the React app
 
-- **What I asked Code0:** TODO
-- **How it helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome (with commit link):** TODO
+- **What I asked Code0:** Add an "Export CSV" link beside the filters, with a helper that builds the link from the current search, status and severity but not the page number.
+- **How it helped:** It added the `exportUrl` helper, put the link in `Filters.jsx`, and reused the existing button style instead of writing a separate one.
+- **What I verified myself:** I reviewed each edit before allowing it, with Claude Code as a second reviewer. Code0's first version of `exportUrl` included the page number, and it was corrected before I committed it. I then opened the app and checked that the link appears beside the filters. Claude Code also ran browser checks: the download had all 4 sample incidents with no filter, 2 with the status set to open, and 2 when searching for "Priya".
+- **Outcome:** Users can download the incidents they have filtered from the page. Commit: [`83dbfe8`](https://github.com/CodingAryan2204/incident-desk/commit/83dbfe828f609b7cc6f7d21c5229179c9b8c22bf).
+
+**First version: includes every filter value, including the page number**
+
+![Code0's first version of exportUrl](docs/screenshots/code0-link-first-version.png)
+
+**Corrected: only search, status and severity**
+
+![The corrected exportUrl function](docs/screenshots/code0-link-corrected.png)
+
+**The link in the app**
+
+![Export CSV link beside the filters](docs/screenshots/export-link.png)
