@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { capitalize, SEVERITIES, STATUSES } from '../utils/format.js';
+import { exportUrl } from '../api/incidents.js';
 
 function FilterSelect({ label, value, options, onChange }) {
   return (
@@ -34,6 +35,7 @@ export default function Filters({ filters, onChange }) {
       />
       <FilterSelect label="Status" value={filters.status} options={STATUSES} onChange={(status) => onChange({ status })} />
       <FilterSelect label="Severity" value={filters.severity} options={SEVERITIES} onChange={(severity) => onChange({ severity })} />
+      <a className="export-link" href={exportUrl(filters)} download>Export CSV</a>
     </div>
   );
 }

@@ -31,6 +31,10 @@ export const getStats = (signal) => request('/stats', { signal });
 export const getIncident = (id, signal) => request(`/${id}`, { signal });
 export const createIncident = (body) => request('', { method: 'POST', body });
 export const updateIncident = (id, body) => request(`/${id}`, { method: 'PATCH', body });
+export function exportUrl({ search, status, severity }) {
+  const used = Object.entries({ search, status, severity }).filter(([, value]) => value !== '');
+  return `${BASE}/export?${new URLSearchParams(used)}`;
+}
 export const changeStatus = (id, body) => request(`/${id}/status`, { method: 'PATCH', body });
 export const addNote = (id, message) => request(`/${id}/notes`, { method: 'POST', body: { message } });
 export const deleteIncident = (id) => request(`/${id}`, { method: 'DELETE' });
